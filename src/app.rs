@@ -17,7 +17,7 @@ use relm4::adw::gio::{Application, ApplicationFlags};
 use relm4::adw::prelude::ApplicationExt;
 use relm4::gtk::gdk_pixbuf::Pixbuf;
 use relm4::gtk::prelude::{
-    BoxExt, Cast, DisplayExt, EventControllerExt, GtkWindowExt, MonitorExt, NativeExt, ObjectExt,
+    BoxExt, Cast, CastNone, DisplayExt, EventControllerExt, GtkWindowExt, ListModelExt, MonitorExt, NativeExt, ObjectExt,
     StaticType, ToplevelExt, WidgetExt,
 };
 use relm4::gtk::{CssProvider, Window};
@@ -57,6 +57,7 @@ pub enum AppInput {
     ScaleFactorChanged,
     SetFill(bool),
     SetRoundCaps(bool),
+    SetTransparent(bool),
     FullscreenChanged(bool),
     DimensionsUpdate(Vec2D),
     LineDimensionsUpdate(Vec2D),
@@ -109,6 +110,9 @@ impl App {
 
         let monitor_size_opt = Self::get_monitor_size(root);
         match resize {
+            None | Some(Resize::Smart) if fullscreen.is_none() => {
+                self.auto_fit(root, image_width, image_height);
+            }
             Some(Resize::Smart) if monitor_size_opt.is_some() => {
                 let monitor_size = monitor_size_opt.unwrap();
                 let reduced_monitor_width = monitor_size.width() as f64 * 0.8;
@@ -167,6 +171,54 @@ impl App {
                     .drop_on_shutdown()
             });
         }
+    }
+
+    /// Sizes the window so the canvas has the aspect ratio of the image,
+    /// within 85% of the monitor and never narrower than the toolbars.
+    fn auto_fit(&self, root: &Window, image_width: f64, image_height: f64) {
+        let monitor = DisplayManager::get().default_display().and_then(|display| {
+            root.surface()
+                .and_then(|s| display.monitor_at_surface(&s))
+                .or_else(|| display.monitors().item(0).and_downcast())
+        });
+        let Some(monitor) = monitor else {
+            root.set_default_size(image_width as i32, image_height as i32);
+            return;
+        };
+        // fractional scale needs GTK 4.14, the integer one would be wrong at 1.25
+        let scale = if monitor.find_property("scale").is_some() {
+            monitor.property::<f64>("scale")
+        } else {
+            monitor.scale_factor() as f64
+        };
+        let geometry = monitor.geometry();
+        let natural = |w: &gtk::Widget, o| w.measure(o, -1).1;
+
+        let mut min_width = 0;
+        let mut chrome_height = 0;
+        for bar in [
+            self.tools_toolbar.widget().upcast_ref::<gtk::Widget>(),
+            self.style_toolbar.widget().upcast_ref::<gtk::Widget>(),
+        ] {
+            // is_visible() is false until the window is shown
+            if bar.get_visible() {
+                min_width = min_width.max(bar.measure(gtk::Orientation::Horizontal, -1).0);
+                chrome_height += natural(bar, gtk::Orientation::Vertical);
+            }
+        }
+        // client side titlebar, if there is one
+        if let Some(titlebar) = root.titlebar() {
+            chrome_height += natural(&titlebar, gtk::Orientation::Vertical);
+        }
+
+        let (width, height) = (image_width / scale, image_height / scale);
+        let fit = (geometry.width() as f64 * 0.85 / width)
+            .min((geometry.height() as f64 * 0.85 - chrome_height as f64) / height)
+            .min(1.0);
+        root.set_default_size(
+            ((width * fit).round() as i32).max(min_width),
+            (height * fit).round() as i32 + chrome_height,
+        );
     }
 
     fn apply_style() {
@@ -302,6 +354,11 @@ impl Component for App {
                     .sender()
                     .emit(StyleToolbarInput::SetRoundCaps(round_caps_enabled));
             }
+            AppInput::SetTransparent(enabled) => {
+                self.style_toolbar
+                    .sender()
+                    .emit(StyleToolbarInput::SetTransparent(enabled));
+            }
             AppInput::SetSize(size) => {
                 self.style_toolbar
                     .sender()
@@ -402,6 +459,9 @@ impl Component for App {
                     SketchBoardOutput::SetRoundCaps(round_caps_enabled) => {
                         AppInput::SetRoundCaps(round_caps_enabled)
                     }
+                    SketchBoardOutput::SetTransparent(enabled) => {
+                        AppInput::SetTransparent(enabled)
+                    }
                     SketchBoardOutput::SetSize(size) => AppInput::SetSize(size),
                     SketchBoardOutput::FocusSizeShortcut => AppInput::FocusSizeShortcut,
                     SketchBoardOutput::SetStyleScope(scope) => AppInput::SetStyleScope(scope),
@@ -454,6 +514,21 @@ impl Component for App {
             }));
 
         let widgets = view_output!();
+
+        // size the window before it is first shown, Realized refines it for
+        // the monitor the window actually landed on
+        {
+            let config = APP_CONFIG.read();
+            let resize = config.resize();
+            if config.fullscreen().is_none() && matches!(resize, None | Some(Resize::Smart)) {
+                let scale = config.input_scale().unwrap_or(1.0) as f64;
+                model.auto_fit(
+                    &root,
+                    image_dimensions.0 as f64 * scale,
+                    image_dimensions.1 as f64 * scale,
+                );
+            }
+        }
 
         let popover_click_controller = gtk::GestureClick::new();
         popover_click_controller.set_propagation_phase(gtk::PropagationPhase::Capture);

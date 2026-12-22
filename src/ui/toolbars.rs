@@ -54,6 +54,7 @@ pub struct StyleToolbar {
     round_caps_hint: String,
     fill_enabled: bool,
     round_caps_enabled: bool,
+    transparent_enabled: bool,
     visible: bool,
     output_dimensions: String,
     aspect_ratio: String,
@@ -74,6 +75,7 @@ pub enum ToolbarEvent {
     CopyClipboard,
     ToggleFill,
     ToggleRoundCaps,
+    ToggleTransparent,
     ClearAll,
     SaveFileAs,
     ScaleFitToWindow,
@@ -94,6 +96,7 @@ pub enum StyleToolbarInput {
     SetColor(Color),
     SetFill(bool),
     SetRoundCaps(bool),
+    SetTransparent(bool),
     SetSize(Size),
     /// edited in the size field, which already shows it
     SizeFieldChanged(Size),
@@ -815,6 +818,20 @@ impl Component for StyleToolbar {
                     sender.output_sender().emit(ToolbarEvent::ToggleFill);
                 },
             },
+            gtk::Button {
+                set_focusable: false,
+                set_hexpand: false,
+                set_tooltip: "Transparent",
+                #[watch]
+                set_icon_name: if model.transparent_enabled {
+                    "transparency-square-filled"
+                } else {
+                    "transparency-square-regular"
+                },
+                connect_clicked[sender] => move |_| {
+                    sender.output_sender().emit(ToolbarEvent::ToggleTransparent);
+                },
+            },
             gtk::Separator {},
             #[name(round_caps_button)]
             gtk::Button {
@@ -891,6 +908,9 @@ impl Component for StyleToolbar {
             }
             StyleToolbarInput::SetRoundCaps(round_caps_enabled) => {
                 self.round_caps_enabled = round_caps_enabled;
+            }
+            StyleToolbarInput::SetTransparent(enabled) => {
+                self.transparent_enabled = enabled;
             }
             StyleToolbarInput::SetSize(size) => {
                 self.size = size;
@@ -1038,6 +1058,7 @@ impl Component for StyleToolbar {
             round_caps_hint: get_hint(&shortcut_registry, ShortcutCommand::ToggleRoundCaps),
             fill_enabled: initial_style.fill,
             round_caps_enabled: initial_style.round_caps,
+            transparent_enabled: initial_style.opacity < 100.0,
             visible: !APP_CONFIG.read().default_hide_toolbars(),
             output_dimensions: String::new(),
             aspect_ratio: String::new(),

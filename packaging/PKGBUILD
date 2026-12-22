@@ -1,0 +1,37 @@
+pkgname=satty-custom-git
+pkgver=0.23.1
+pkgrel=1
+pkgdesc="Satty fork: auto-fit window, blank canvas, transparent toggle"
+arch=('x86_64')
+url="https://github.com/Primal-Origin/Satty"
+license=('MPL-2.0')
+depends=('gtk4' 'libadwaita' 'libepoxy' 'fontconfig' 'gdk-pixbuf2' 'hicolor-icon-theme' 'webp-pixbuf-loader' 'wl-clipboard')
+makedepends=('cargo' 'git')
+provides=('satty')
+conflicts=('satty')
+source=("Satty::git+https://github.com/Primal-Origin/Satty.git#branch=feat/custom-desktop")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd Satty
+  git describe --long --tags --abbrev=7 | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+  cd Satty
+  cargo fetch --locked
+}
+
+build() {
+  cd Satty
+  cargo build --release --frozen --features ci-release
+}
+
+package() {
+  cd Satty
+  install -Dm755 target/release/satty "$pkgdir/usr/bin/satty"
+  install -Dm644 packaging/com.gabm.satty.desktop "$pkgdir/usr/share/applications/com.gabm.satty.desktop"
+  install -Dm644 assets/satty.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/com.gabm.satty.svg"
+  install -Dm644 completions/_satty "$pkgdir/usr/share/zsh/site-functions/_satty"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

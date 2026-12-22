@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Satty
+GenericName=Screenshot Annotation
+TryExec=satty
+Exec=satty -f %u
+Icon=com.gabm.satty
+Terminal=false
+NoDisplay=false
+StartupNotify=true
+StartupWMClass=com.gabm.satty
+Categories=Utility;Graphics;
+Keywords=wayland;snapshot;annotation;editing;sketch;
+MimeType=image/png;image/jpeg;image/webp;image/bmp;image/tiff;

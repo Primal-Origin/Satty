@@ -56,6 +56,13 @@ fn pixbuf_from_rgba_image(image: image::RgbaImage) -> Pixbuf {
     )
 }
 
+fn blank_canvas() -> Result<Pixbuf> {
+    let canvas = Pixbuf::new(Colorspace::Rgb, true, 8, 1280, 720)
+        .ok_or(anyhow!("couldn't create blank canvas"))?;
+    canvas.fill(0xffffffff);
+    Ok(canvas)
+}
+
 pub(crate) fn load_image() -> Result<Pixbuf> {
     // load app config
     let config = APP_CONFIG.read();
@@ -66,7 +73,12 @@ pub(crate) fn load_image() -> Result<Pixbuf> {
         Some(Input::Stdin) => {
             let mut buf = Vec::<u8>::new();
             io::stdin().lock().read_to_end(&mut buf)?;
-            image_loading::pixbuf_from_bytes(&buf).context("couldn't load image from stdin")?
+            if buf.is_empty() {
+                blank_canvas()?
+            } else {
+                image_loading::pixbuf_from_bytes(&buf)
+                    .context("couldn't load image from stdin")?
+            }
         }
         Some(Input::ClipboardCommand(paste_command)) => {
             let mut buf = Vec::<u8>::new();
@@ -85,9 +97,7 @@ pub(crate) fn load_image() -> Result<Pixbuf> {
             image_loading::pixbuf_from_file(Path::new(input_filename))
                 .context("couldn't load image")?
         }
-        None => {
-            anyhow::bail!("no input provided");
-        }
+        None => blank_canvas()?,
     };
     generate_profile_output!("image loaded");
     Ok(image)

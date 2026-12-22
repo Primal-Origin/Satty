@@ -80,6 +80,7 @@ pub enum SketchBoardOutput {
     FocusSizeShortcut,
     SetFill(bool),
     SetRoundCaps(bool),
+    SetTransparent(bool),
     DimensionsUpdate(Vec2D),
     LineDimensionsUpdate(Vec2D),
     ToolEditingChanged(bool),
@@ -490,6 +491,9 @@ impl SketchBoard {
                 .output_sender()
                 .emit(SketchBoardOutput::SetRoundCaps(style.round_caps));
         }
+        sender
+            .output_sender()
+            .emit(SketchBoardOutput::SetTransparent(style.opacity < 100.0));
         self.style = *style;
     }
 
@@ -500,6 +504,7 @@ impl SketchBoard {
         output.emit(SketchBoardOutput::SetSize(self.style.size));
         output.emit(SketchBoardOutput::SetFill(self.style.fill));
         output.emit(SketchBoardOutput::SetRoundCaps(self.style.round_caps));
+        output.emit(SketchBoardOutput::SetTransparent(self.style.opacity < 100.0));
     }
 
     fn set_drawable_style_from_toolbar_style(&mut self) -> ToolUpdateResult {
@@ -1468,6 +1473,22 @@ impl SketchBoard {
                 sender
                     .output_sender()
                     .emit(SketchBoardOutput::SetRoundCaps(self.style.round_caps));
+                self.set_drawable_style_from_toolbar_style()
+            }
+            ToolbarEvent::ToggleTransparent => {
+                // for text, opacity is the background box, leave it alone
+                if self.active_tool_type() == Tools::Text {
+                    return ToolUpdateResult::Unmodified;
+                }
+                self.style.opacity = if self.style.opacity < 100.0 {
+                    100.0
+                } else {
+                    APP_CONFIG.read().transparent_opacity()
+                };
+                self.store_style_field(StyleField::Opacity);
+                sender
+                    .output_sender()
+                    .emit(SketchBoardOutput::SetTransparent(self.style.opacity < 100.0));
                 self.set_drawable_style_from_toolbar_style()
             }
             ToolbarEvent::SizePresetSelected(preset) => {

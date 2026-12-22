@@ -75,6 +75,8 @@ fn main() -> Result<(), io::Error> {
             "rectangle-landscape-regular",
             "paint-bucket-filled",
             "paint-bucket-regular",
+            "transparency-square-filled",
+            "transparency-square-regular",
             "page-fit-regular",
             "resize-large-regular",
             "arrow-counterclockwise-regular",

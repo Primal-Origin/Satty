@@ -81,6 +81,7 @@ pub struct Configuration {
     disable_notifications: bool,
     no_window_decoration: bool,
     brush_smooth_history_size: usize,
+    transparent_opacity: f32,
     keybinds: HashMap<String, String>, // key_binding -> tool_or_command
     zoom_factor: f32,
     pan_step_size: f32,
@@ -340,6 +341,9 @@ impl Configuration {
         if let Some(v) = general.brush_smooth_history_size {
             self.brush_smooth_history_size = v;
         }
+        if let Some(v) = general.transparent_opacity {
+            self.transparent_opacity = v;
+        }
         if let Some(v) = general.zoom_factor {
             self.zoom_factor = v;
         }
@@ -415,13 +419,23 @@ impl Configuration {
 
     fn merge(&mut self, files: Vec<ConfigurationFile>, command_line: CommandLine) {
         // input is required and needs to be overwritten
+        use relm4::gtk::prelude::FileExt;
         self.input = if let Some(f) = command_line.filename {
             match f.as_str() {
+                    // bare `-f`, e.g. an app launcher expanding an empty %u
+                "" => None,
+                f if f.starts_with("file://") => Some(Input::File(
+                    relm4::gtk::gio::File::for_uri(f)
+                        .path()
+                        .map_or_else(|| f.to_string(), |p| p.to_string_lossy().into_owned()),
+                )),
                 "-" => Some(Input::Stdin),
-                _ => Some(Input::File(f)),
+                _ => Some(Input::File(f.to_string())),
             }
-        } else {
+        } else if command_line.from_clipboard.is_some() {
             command_line.from_clipboard.map(Input::ClipboardCommand)
+        } else {
+            stdin_has_data_source().then_some(Input::Stdin)
         };
 
         // overwrite with all specified values from config file
@@ -800,6 +814,11 @@ impl Configuration {
         &self.font
     }
 
+    /// opacity in percent used by the Transparent toggle
+    pub fn transparent_opacity(&self) -> f32 {
+        self.transparent_opacity.clamp(1.0, 99.0)
+    }
+
     pub fn brush_smooth_history_size(&self) -> usize {
         self.brush_smooth_history_size
     }
@@ -879,6 +898,7 @@ impl Default for Configuration {
             disable_notifications: false,
             no_window_decoration: false,
             brush_smooth_history_size: 0, // default to 0, no history
+            transparent_opacity: 50.0,
             keybinds: HashMap::new(),
             zoom_factor: 1.1,
             pan_step_size: 50.,
@@ -1077,6 +1097,7 @@ struct ConfigurationFileGeneral {
     disable_notifications: Option<bool>,
     no_window_decoration: Option<bool>,
     brush_smooth_history_size: Option<usize>,
+    transparent_opacity: Option<f32>,
     zoom_factor: Option<f32>,
     pan_step_size: Option<f32>,
     text_move_length: Option<f32>,
@@ -1164,6 +1185,14 @@ impl ConfigurationFile {
 
         Ok(Some(config))
     }
+}
+
+/// Whether stdin is a pipe or a file. Launchers usually hand over /dev/null.
+fn stdin_has_data_source() -> bool {
+    use std::os::unix::fs::FileTypeExt;
+    std::fs::metadata("/proc/self/fd/0")
+        .map(|m| m.file_type().is_fifo() || m.is_file())
+        .unwrap_or(false)
 }
 
 #[cfg(test)]

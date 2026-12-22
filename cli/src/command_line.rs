@@ -20,18 +20,19 @@ pub struct CommandLine {
     pub config: Option<String>,
 
     /// Path to input image or `-` to read from stdin.
-    /// Required unless --from_clipboard is provided.
+    /// Without a value or a piped stdin, a blank canvas is opened.
     #[arg(
         short,
         long,
-        required_unless_present("from_clipboard"),
+        num_args = 0..=1,
+        default_missing_value = "",
         conflicts_with("from_clipboard")
     )]
     pub filename: Option<String>,
 
     /// Configure CLIPBOARD_COMMAND to read clipboard at startup to use instead of filename. (0.23.0)
-    /// If CLIPBOARD_COMMAND missing, uses wl-paste. Required unless --filename is provided.
-    #[arg(long, required_unless_present("filename"), value_name="CLIPBOARD_COMMAND", conflicts_with("filename"), num_args = 0..=1, default_missing_value = "wl-paste -t image")]
+    /// If CLIPBOARD_COMMAND missing, uses wl-paste.
+    #[arg(long, value_name="CLIPBOARD_COMMAND", conflicts_with("filename"), num_args = 0..=1, default_missing_value = "wl-paste -t image")]
     pub from_clipboard: Option<String>,
 
     /// set log level, note that this is not effective before config has been read (0.23.0)
