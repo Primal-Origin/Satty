@@ -78,6 +78,7 @@ pub enum ToolbarEvent {
     ToggleTransparent,
     ClearAll,
     SaveFileAs,
+    Close,
     ScaleFitToWindow,
     ScaleOriginal,
 }
@@ -284,6 +285,14 @@ impl SimpleComponent for ToolsToolbar {
                 set_hexpand: false,
                 set_icon_name: "save-multiple-regular",
                 connect_clicked[sender] => move |_| {sender.output_sender().emit(ToolbarEvent::SaveFileAs);},
+            },
+            gtk::Separator {},
+            gtk::Button {
+                set_focusable: false,
+                set_hexpand: false,
+                set_icon_name: "dismiss-regular",
+                set_tooltip: "Close",
+                connect_clicked[sender] => move |_| {sender.output_sender().emit(ToolbarEvent::Close);},
             },
         },
     }

@@ -1503,6 +1503,10 @@ impl SketchBoard {
                 self.store_style_field(StyleField::Fill);
                 self.set_drawable_style_from_toolbar_style()
             }
+            ToolbarEvent::Close => {
+                self.handle_exit();
+                ToolUpdateResult::Unmodified
+            }
             ToolbarEvent::SaveFileAs => self.handle_action(&[Action::SaveToFileAs]),
             ToolbarEvent::ScaleFitToWindow => self.handle_scale(0),
             ToolbarEvent::ScaleOriginal => self.handle_scale(100),

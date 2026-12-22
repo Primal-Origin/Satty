@@ -60,6 +60,7 @@ fn main() -> Result<(), io::Error> {
             "arrow-undo-filled",
             "recycling-bin",
             "save-regular",
+            "dismiss-regular",
             "save-multiple-regular",
             "copy-regular",
             "text-case-title-regular",
