@@ -79,6 +79,7 @@ pub enum ToolbarEvent {
     ClearAll,
     SaveFileAs,
     Close,
+    ToggleBackground,
     ScaleFitToWindow,
     ScaleOriginal,
 }
@@ -287,6 +288,29 @@ impl SimpleComponent for ToolsToolbar {
                 connect_clicked[sender] => move |_| {sender.output_sender().emit(ToolbarEvent::SaveFileAs);},
             },
             gtk::Separator {},
+            gtk::Button {
+                set_focusable: false,
+                set_hexpand: false,
+                set_icon_name: "weather-moon-regular",
+                set_tooltip: "Black / white canvas",
+                set_visible: APP_CONFIG.read().input().is_none(),
+                connect_clicked[sender] => move |_| {sender.output_sender().emit(ToolbarEvent::ToggleBackground);},
+            },
+            gtk::Button {
+                set_focusable: false,
+                set_hexpand: false,
+                set_icon_name: "square-regular",
+                set_tooltip: "Fullscreen",
+                connect_clicked => move |button| {
+                    if let Some(window) = button.root().and_then(|r| r.downcast::<gtk::Window>().ok()) {
+                        if window.is_fullscreen() {
+                            window.unfullscreen();
+                        } else {
+                            window.fullscreen();
+                        }
+                    }
+                },
+            },
             gtk::Button {
                 set_focusable: false,
                 set_hexpand: false,

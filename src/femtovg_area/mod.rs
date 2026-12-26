@@ -146,6 +146,10 @@ impl FemtoVGArea {
             .expect("Did you call init before using FemtoVgArea?")
             .redo()
     }
+    pub fn refill_background(&self, rgba: u32) {
+        self.imp().refill_background(rgba);
+    }
+
     pub fn request_render(&self, actions: &[Action]) {
         self.imp().request_render(actions);
     }

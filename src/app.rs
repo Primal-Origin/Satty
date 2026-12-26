@@ -515,6 +515,11 @@ impl Component for App {
 
         let widgets = view_output!();
 
+        // a blank canvas opens fullscreen, leaving it goes back to floating
+        if APP_CONFIG.read().input().is_none() {
+            root.fullscreen();
+        }
+
         // size the window before it is first shown, Realized refines it for
         // the monitor the window actually landed on
         {

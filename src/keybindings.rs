@@ -405,12 +405,12 @@ impl ShortcutRegistry {
         registry.add_key_binding("<Control>1", SC::Scale(0)); // fit to window
         registry.add_key_binding("<Control>z", SC::Undo);
         registry.add_key_binding("<Control>y", SC::Redo);
-        registry.add_key_binding("v", SC::SelectTool(Tools::Pointer));
+        registry.add_key_binding("p", SC::SelectTool(Tools::Pointer));
         registry.add_key_binding("c", SC::SelectTool(Tools::Crop));
-        registry.add_key_binding("p", SC::SelectTool(Tools::Pen));
+        registry.add_key_binding("v", SC::SelectTool(Tools::Pen));
         registry.add_key_binding("h", SC::SelectTool(Tools::Highlighter));
         registry.add_key_binding("b", SC::SelectTool(Tools::Brush));
-        registry.add_key_binding("i", SC::SelectTool(Tools::Line));
+        registry.add_key_binding("l", SC::SelectTool(Tools::Line));
         registry.add_key_binding("z", SC::SelectTool(Tools::Arrow));
         registry.add_key_binding("r", SC::SelectTool(Tools::Rectangle));
         registry.add_key_binding("e", SC::SelectTool(Tools::Ellipse));

@@ -377,6 +377,19 @@ impl FemtoVGArea {
     pub fn inner(&self) -> RefMut<'_, Option<FemtoVgAreaMut>> {
         self.inner.borrow_mut()
     }
+    pub fn refill_background(&self, rgba: u32) {
+        let stale = self
+            .inner()
+            .as_mut()
+            .map(|inner| inner.refill_background(rgba))
+            .unwrap_or_default();
+        self.obj().make_current();
+        if let Some(canvas) = self.canvas.borrow_mut().as_mut() {
+            stale.into_iter().for_each(|id| canvas.delete_image(id));
+        }
+        self.obj().queue_render();
+    }
+
     pub fn request_render(&self, actions: &[Action]) {
         self.request_render.borrow_mut().replace(actions.into());
         self.obj().queue_render();
@@ -405,6 +418,21 @@ impl FemtoVgAreaMut {
             .push(HistoryEntry::Drawable(drawable.clone_box()));
         self.drawables.push(drawable);
         self.redo_stack.clear();
+    }
+
+    /// Repaints the background in one color, returns the textures made from
+    /// the old one so they can be deleted.
+    pub fn refill_background(&mut self, rgba: u32) -> Vec<femtovg::ImageId> {
+        self.background_image.fill(rgba);
+        self.source_image = None;
+        [
+            self.background_image_id_aliased.take(),
+            self.background_image_id_noaliasing.take(),
+            self.spotlight_source.take().map(|(id, _)| id),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     fn ensure_source_image(&mut self) -> Rc<ImgVec<RGBA8>> {

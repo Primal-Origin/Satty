@@ -61,6 +61,7 @@ fn main() -> Result<(), io::Error> {
             "recycling-bin",
             "save-regular",
             "dismiss-regular",
+            "weather-moon-regular",
             "save-multiple-regular",
             "copy-regular",
             "text-case-title-regular",

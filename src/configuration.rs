@@ -512,6 +512,9 @@ impl Configuration {
         }
         if let Some(v) = command_line.output_filename {
             self.output_filename = Some(v);
+        } else if let Some(v) = default_output_filename(self.input.as_ref()) {
+            // beats output-filename from the config file, -o still wins
+            self.output_filename = Some(v);
         }
         if let Some(v) = command_line.log_level {
             self.log_level = v;
@@ -1184,6 +1187,27 @@ impl ConfigurationFile {
         }
 
         Ok(Some(config))
+    }
+}
+
+/// Opened files are saved next to the original, blank canvases to
+/// ~/Pictures/Drawings. Screenshots (stdin, temp files) keep the configured name.
+fn default_output_filename(input: Option<&Input>) -> Option<String> {
+    const STAMP: &str = "%Y-%m-%d_%H-%M-%S";
+    // the name goes through chrono formatting later, so % has to be escaped
+    let escape = |s: std::borrow::Cow<'_, str>| s.replace('%', "%%");
+    match input {
+        None => Some(format!("~/Pictures/Drawings/drawing_{STAMP}.png")),
+        Some(Input::File(file)) => {
+            let path = std::path::absolute(file).ok()?;
+            if path.starts_with(std::env::temp_dir()) || path.starts_with("/run") {
+                return None;
+            }
+            let dir = escape(path.parent()?.to_string_lossy());
+            let stem = escape(path.file_stem()?.to_string_lossy());
+            Some(format!("{dir}/{stem}_edited_{STAMP}.png"))
+        }
+        _ => None,
     }
 }
 

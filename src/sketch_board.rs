@@ -340,6 +340,7 @@ pub struct SketchBoard {
     // image, which is set once at init and never replaced.
     // (pos, size)
     image_bounds: (Vec2D, Vec2D),
+    white_canvas: bool,
     ime_enabled: Rc<Cell<bool>>,
     shortcut_registry: ShortcutRegistry,
     active_tool: Rc<RefCell<dyn Tool>>,
@@ -1503,6 +1504,15 @@ impl SketchBoard {
                 self.store_style_field(StyleField::Fill);
                 self.set_drawable_style_from_toolbar_style()
             }
+            ToolbarEvent::ToggleBackground => {
+                self.white_canvas = !self.white_canvas;
+                self.renderer.refill_background(if self.white_canvas {
+                    0xffffffff
+                } else {
+                    0x000000ff
+                });
+                ToolUpdateResult::Redraw
+            }
             ToolbarEvent::Close => {
                 self.handle_exit();
                 ToolUpdateResult::Unmodified
@@ -2291,6 +2301,7 @@ impl Component for SketchBoard {
 
         let mut model = Self {
             renderer: FemtoVGArea::default(),
+            white_canvas: false,
             image_bounds,
             ime_enabled: Rc::new(Cell::new(initial_ime_enabled)),
             shortcut_registry: ShortcutRegistry::from_config(),

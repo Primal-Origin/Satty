@@ -59,7 +59,7 @@ fn pixbuf_from_rgba_image(image: image::RgbaImage) -> Pixbuf {
 fn blank_canvas() -> Result<Pixbuf> {
     let canvas = Pixbuf::new(Colorspace::Rgb, true, 8, 1280, 720)
         .ok_or(anyhow!("couldn't create blank canvas"))?;
-    canvas.fill(0xffffffff);
+    canvas.fill(0x000000ff);
     Ok(canvas)
 }
 

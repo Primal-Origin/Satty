@@ -10,6 +10,7 @@ use std::{borrow::Cow, ops::Range};
 
 use relm4::gtk::prelude::*;
 
+use crate::style::Size;
 use crate::tools::{SelectionType, hit_test_rectangle};
 use crate::{
     configuration::APP_CONFIG,
@@ -307,7 +308,51 @@ impl Drawable for Text {
     }
 
     fn get_selection_type(&self) -> SelectionType {
-        SelectionType::BoundingBox
+        SelectionType::Rectangle
+    }
+
+    // dragging a handle scales the font, the opposite edge stays where it is
+    fn resize(&mut self, tl: Vec2D, br: Vec2D, _keep_aspect: bool) {
+        let Some((old_tl, old_br)) = self.anchors() else {
+            return;
+        };
+        let old = old_br - old_tl;
+        if old.x < 1.0 || old.y < 1.0 {
+            return;
+        }
+        let (sx, sy) = ((br.x - tl.x) / old.x, (br.y - tl.y) / old.y);
+        let wanted = if (sx - 1.0).abs() > (sy - 1.0).abs() {
+            sx
+        } else {
+            sy
+        };
+        let size = self.style.size.value().max(1.0);
+        let new_size = Size::new((size * wanted).max(6.0));
+        let scale = new_size.value() / size;
+        let wh = Vec2D::new(old.x * scale, old.y * scale);
+        let new_tl = Vec2D::new(
+            if (tl.x - old_tl.x).abs() > 0.5 {
+                br.x - wh.x
+            } else {
+                tl.x
+            },
+            if (tl.y - old_tl.y).abs() > 0.5 {
+                br.y - wh.y
+            } else {
+                tl.y
+            },
+        );
+        self.pos = Vec2D::new(
+            new_tl.x + (self.pos.x - old_tl.x) * scale,
+            new_tl.y + (self.pos.y - old_tl.y) * scale,
+        );
+        self.style.size = new_size;
+        *self.rect.borrow_mut() = Rectangle::new(
+            new_tl.x as i32,
+            new_tl.y as i32,
+            wh.x as i32,
+            wh.y as i32,
+        );
     }
 
     fn hit_test(&self, pos: Vec2D, tolerance: f32) -> bool {
